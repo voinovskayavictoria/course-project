@@ -21,3 +21,20 @@
 ## Как запустить
 
 1. Клонируйте репозиторий:
+git clone https://github.com/voinovskayavictoria/course-project.git cd course-project
+
+2. Создайте виртуальное окружение и установите зависимости:
+python -m venv venv venv\Scripts\python.exe -m pip install -r requirements.txt
+
+3. Запустите приложение:
+venv\Scripts\python.exe app.py
+
+4. Откройте в браузере:
+http://127.0.0.1:8000
+
+
+### Локальная языковая модель (необязательно)
+
+Для функций смысловой разметки и пояснений можно установить Ollama и загрузить модели:
+ollama pull qwen2.5:1.5b ollama pull llama3.1:8b
+Без Ollama приложение запускается, но возможности с языковой моделью работают в ограниченном режиме.
