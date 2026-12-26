@@ -88,11 +88,17 @@ def generate_human_explanation(finding: dict) -> dict[str, str]:
 
 
 def enrich_findings_with_llm(findings: list[dict]) -> list[dict]:
+    """Обогащает находки текстом LLM, но не портит их fallback-заглушкой."""
     enriched: list[dict] = []
     for finding in findings:
         updated = dict(finding)
         human_text = generate_human_explanation(finding)
-        updated["description"] = human_text["description"]
-        updated["recommendation"] = human_text["recommendation"]
+        description = str(human_text.get("description") or "")
+        # Если LLM недоступна, generate_human_explanation возвращает заглушку —
+        # в этом случае оставляем исходное техническое описание.
+        if description and "LLM недоступна" not in description:
+            updated["description"] = description
+            if human_text.get("recommendation"):
+                updated["recommendation"] = human_text["recommendation"]
         enriched.append(updated)
     return enriched

@@ -149,4 +149,8 @@ def find_inline_vulnerabilities(html_code: str) -> list:
             'code_snippet': snippet,
         })
 
+    # 10. Расширенный анализ: taint-связи, бизнес-логика, CSRF, IDOR, SSRF и др.
+    from html_deep_checks import find_html_deep_vulnerabilities
+    vulnerabilities.extend(find_html_deep_vulnerabilities(html_code))
+
     return vulnerabilities

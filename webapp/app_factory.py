@@ -4,7 +4,10 @@ from fastapi.staticfiles import StaticFiles
 from webapp.auth import auth_context_middleware, router as auth_router
 from webapp.pages import router as pages_router
 from webapp.scans.routes import router as scans_router
+from webapp.sandbox import router as sandbox_router   # ← ДОБАВИТЬ
 from webapp.session import session_cookie_middleware
+
+
 def create_app() -> FastAPI:
     app = FastAPI(title="Web Vulnerability Scanner")
     app.mount("/static", StaticFiles(directory="."), name="static")
@@ -19,4 +22,6 @@ def create_app() -> FastAPI:
     app.include_router(pages_router)
     app.include_router(auth_router)
     app.include_router(scans_router)
+    app.include_router(sandbox_router)                # ← ДОБАВИТЬ
+
     return app

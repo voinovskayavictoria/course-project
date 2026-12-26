@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Песочница | LogicProof</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+<style>
+:root{--bg:#05060a;--surface:#0f1011;--surface2:#161718;--brd:#23252a;
+--tx:#f7f8f8;--dim:#8a8f98;--mute:#62666d;
+--grn:#10b981;--red:#ef4444;--yel:#f59e0b;--cy:#22d3ee;--vio:#818cf8;--org:#f97316}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--tx);
+min-height:100vh;overflow-x:hidden}
+.mono{font-family:'JetBrains Mono',monospace}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.03;
+background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.aurora{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.aurora-glow{position:absolute;border-radius:50%;filter:blur(140px);opacity:.3;
+animation:drift 22s ease-in-out infinite alternate}
+.aurora-glow.g1{width:600px;height:600px;background:var(--grn);top:-200px;left:-150px}
+.aurora-glow.g2{width:500px;height:500px;background:var(--vio);bottom:-150px;right:-100px;animation-delay:-8s}
+@keyframes drift{0%{transform:translate(0,0) scale(1)}100%{transform:translate(60px,40px) scale(1.1)}}
+.hdr{position:sticky;top:0;z-index:50;background:rgba(5,6,10,.92);
+backdrop-filter:blur(16px);border-bottom:1px solid var(--brd)}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+.main{position:relative;z-index:10;padding:40px 0 80px}
+
+/* Карточка сценария */
+.sc-card{background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,.01));
+border:1px solid var(--brd);border-radius:20px;padding:28px;margin-bottom:20px;
+transition:all .3s cubic-bezier(.22,1,.36,1);cursor:pointer;position:relative;overflow:hidden}
+.sc-card::before{content:'';position:absolute;top:0;left:16px;right:16px;height:1px;
+background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent)}
+.sc-card:hover{border-color:var(--grn);transform:translateY(-3px);
+box-shadow:0 12px 40px rgba(16,185,129,.15)}
+.sc-card.open{border-color:var(--grn);box-shadow:0 12px 40px rgba(16,185,129,.2)}
+.sc-title{font-size:22px;font-weight:800;letter-spacing:-.02em;margin-bottom:4px}
+.sc-sub{font-size:13px;color:var(--dim);font-family:'JetBrains Mono',monospace;margin-bottom:12px}
+.sc-story{font-size:14px;color:#cbd5e1;line-height:1.6;margin-bottom:16px;
+padding:14px 16px;background:rgba(34,211,238,.04);border-left:3px solid var(--cy);border-radius:8px}
+.badge{display:inline-block;padding:4px 10px;border-radius:6px;font-size:10px;
+font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-family:'JetBrains Mono',monospace}
+.badge-beg{background:rgba(16,185,129,.12);color:var(--grn);border:1px solid rgba(16,185,129,.25)}
+.badge-med{background:rgba(245,158,11,.12);color:var(--yel);border:1px solid rgba(245,158,11,.25)}
+.badge-hard{background:rgba(239,68,68,.12);color:var(--red);border:1px solid rgba(239,68,68,.25)}
+
+/* Комикс-кадры */
+.comic{display:none;margin-top:20px;padding-top:20px;border-top:1px dashed var(--brd)}
+.sc-card.open .comic{display:block;animation:fadeIn .5s}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-bottom:20px}
+.frame{background:var(--surface);border:1px solid var(--brd);border-radius:14px;padding:18px;
+position:relative;transition:all .3s}
+.frame.active{border-color:var(--grn);box-shadow:0 0 0 2px rgba(16,185,129,.3)}
+.frame-num{position:absolute;top:-10px;left:-10px;width:28px;height:28px;border-radius:50%;
+background:var(--grn);color:#000;font-weight:800;font-size:12px;
+display:flex;align-items:center;justify-content:center;
+box-shadow:0 4px 12px rgba(16,185,129,.4)}
+.frame-emoji{font-size:36px;margin-bottom:8px;display:block}
+.frame-title{font-size:14px;font-weight:700;margin-bottom:6px}
+.frame-action{font-size:12px;color:var(--dim);line-height:1.5;margin-bottom:10px}
+.frame-req,.frame-resp{font-family:'JetBrains Mono',monospace;font-size:11px;
+padding:8px 10px;border-radius:6px;margin-bottom:6px;word-break:break-all}
+.frame-req{background:rgba(34,211,238,.06);border:1px solid rgba(34,211,238,.15);color:var(--cy)}
+.frame-resp{background:rgba(239,68,68,.06);border:1px solid rgba(239,68,68,.15);color:#fca5a5}
+.frame-expl{font-size:12px;color:#cbd5e1;line-height:1.5;padding-top:8px;
+border-top:1px dashed var(--brd);margin-top:8px}
+
+/* Блок "Как исправить" */
+.fix-box{background:rgba(16,185,129,.05);border:1px solid rgba(16,185,129,.2);
+border-radius:14px;padding:20px;margin-top:16px}
+.fix-box h4{font-size:14px;font-weight:700;color:var(--grn);margin-bottom:10px;
+display:flex;align-items:center;gap:8px}
+.fix-box p{font-size:13px;color:#cbd5e1;line-height:1.6;margin-bottom:12px}
+.fix-code{background:#0a0b0c;border:1px solid var(--brd);border-radius:8px;
+padding:14px;font-family:'JetBrains Mono',monospace;font-size:11px;
+color:#e6edf3;overflow-x:auto;line-height:1.6;white-space:pre}
+.fix-code .add{color:var(--grn);font-weight:600}
+
+/* Impact */
+.impact{background:rgba(239,68,68,.05);border:1px solid rgba(239,68,68,.2);
+border-radius:14px;padding:16px;margin-top:12px;display:flex;align-items:flex-start;gap:12px}
+.impact i{color:var(--red);font-size:18px;margin-top:2px}
+.impact p{font-size:13px;color:#fecaca;line-height:1.5}
+
+/* Кнопка запуска */
+.btn-run{background:var(--grn);color:#000;font-weight:700;padding:12px 24px;
+border-radius:12px;font-size:14px;display:inline-flex;align-items:center;gap:10px;
+border:none;cursor:pointer;transition:all .2s;
+box-shadow:0 4px 16px rgba(16,185,129,.3)}
+.btn-run:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(16,185,129,.45)}
+.btn-run:disabled{opacity:.5;cursor:wait}
+
+/* Результат живого запуска */
+.live-result{margin-top:16px;padding:16px;background:var(--surface);
+border:1px solid var(--brd);border-radius:12px;display:none}
+.live-result.show{display:block;animation:fadeIn .4s}
+.live-item{padding:10px 0;border-bottom:1px dashed var(--brd);font-size:12px}
+.live-item:last-child{border-bottom:none}
+.live-item .st{font-family:'JetBrains Mono',monospace;padding:2px 8px;border-radius:4px;
+font-size:10px;font-weight:700;margin-right:8px}
+.st-ok{background:rgba(16,185,129,.15);color:var(--grn)}
+.st-bad{background:rgba(239,68,68,.15);color:var(--red)}
+
+/* Граф состояний */
+.graph-box{background:var(--surface);border:1px solid var(--brd);border-radius:16px;
+padding:24px;margin:30px 0}
+.graph-box h3{font-size:16px;font-weight:700;margin-bottom:16px;
+display:flex;align-items:center;gap:10px}
+.graph-svg{width:100%;height:280px}
+
+/* Сравнительная таблица */
+.compare{width:100%;border-collapse:collapse;margin-top:20px;
+background:var(--surface);border:1px solid var(--brd);border-radius:12px;overflow:hidden}
+.compare th{background:var(--surface2);padding:12px;text-align:left;
+font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);
+font-family:'JetBrains Mono',monospace}
+.compare td{padding:12px;border-top:1px solid var(--brd);font-size:13px}
+.compare tr:hover td{background:rgba(255,255,255,.02)}
+.yes{color:var(--grn);font-weight:700}
+.no{color:var(--red);font-weight:700}
+
+@media (max-width:768px){.panel{grid-template-columns:1fr}.sc-title{font-size:18px}}
+</style>
+</head>
+<body>
+
+<div class="aurora"><div class="aurora-glow g1"></div><div class="aurora-glow g2"></div></div>
+
+<header class="hdr">
+    <div class="wrap h-16 flex items-center justify-between">
+        <a href="/" class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg flex items-center justify-center"
+                 style="background:linear-gradient(135deg,var(--grn),var(--cy))">
+                <i class="fas fa-shield-halved text-black text-sm"></i>
+            </div>
+            <span class="font-bold text-[15px]">LogicProof</span>
+            <span class="mono text-[10px] px-2 py-0.5 rounded-full border border-[var(--brd)] text-[var(--mute)]">SANDBOX</span>
+        </a>
+        <nav class="flex items-center gap-1">
+            <a href="/" class="text-[13px] text-[var(--dim)] hover:text-[var(--tx)] px-3 py-2 rounded-lg transition">Главная</a>
+            <a href="/history" class="text-[13px] text-[var(--dim)] hover:text-[var(--tx)] px-3 py-2 rounded-lg transition">История</a>
+        </nav>
+    </div>
+</header>
+
+<main class="main">
+<div class="wrap">
+
+    <!-- Заголовок -->
+    <div class="text-center mb-10">
+        <div class="inline-flex items-center gap-2 text-[11px] mono uppercase tracking-widest
+             border border-[var(--brd)] rounded-full px-4 py-1.5 mb-5"
+             style="color:var(--dim)">
+            <span class="w-1.5 h-1.5 rounded-full" style="background:var(--grn)"></span>
+            Интерактивная песочница
+        </div>
+        <h1 class="text-[36px] sm:text-[44px] font-extrabold tracking-[-.03em] leading-[1.1] mb-3">
+            Уязвимости <span style="color:var(--grn)">вживую</span>
+        </h1>
+        <p class="text-[15px] max-w-2xl mx-auto leading-relaxed" style="color:var(--dim)">
+            Каждый сценарий — это комикс из 3 кадров: кто атакует, что делает, что получает.
+            Нажми «Запустить в песочнице» — атака выполнится на локальном стенде, и ты увидишь реальный результат.
+        </p>
+    </div>
+
+    <!-- Граф состояний -->
+    <div class="graph-box">
+        <h3><i class="fas fa-diagram-project" style="color:var(--cy)"></i> Как устроено приложение</h3>
+        <svg class="graph-svg" viewBox="0 0 800 280" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <radialGradient id="nodeGlow">
+                    <stop offset="0%" stop-color="rgba(255,255,255,0.2)"/>
+                    <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
+                </radialGradient>
+                <marker id="arrowGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M0,0 L10,5 L0,10 z" fill="#10b981"/>
+                </marker>
+                <marker id="arrowRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M0,0 L10,5 L0,10 z" fill="#ef4444"/>
+                </marker>
+            </defs>
+            <!-- Узлы -->
+            <g>
+                <circle cx="120" cy="140" r="40" fill="#10b981" opacity="0.15"/>
+                <circle cx="120" cy="140" r="32" fill="#10b981"/>
+                <text x="120" y="145" text-anchor="middle" fill="#000" font-weight="800" font-size="14">Хелен</text>
+                <text x="120" y="185" text-anchor="middle" fill="#8a8f98" font-size="11">обычный юзер</text>
+            </g>
+            <g>
+                <circle cx="400" cy="140" r="40" fill="#22d3ee" opacity="0.15"/>
+                <circle cx="400" cy="140" r="32" fill="#22d3ee"/>
+                <text x="400" y="145" text-anchor="middle" fill="#000" font-weight="800" font-size="14">Сайт</text>
+                <text x="400" y="185" text-anchor="middle" fill="#8a8f98" font-size="11">сервер</text>
+            </g>
+            <g>
+                <circle cx="680" cy="80" r="40" fill="#818cf8" opacity="0.15"/>
+                <circle cx="680" cy="80" r="32" fill="#818cf8"/>
+                <text x="680" y="85" text-anchor="middle" fill="#fff" font-weight="800" font-size="14">Анна</text>
+                <text x="680" y="125" text-anchor="middle" fill="#8a8f98" font-size="11">жертва</text>
+            </g>
+            <g>
+                <circle cx="680" cy="200" r="40" fill="#f59e0b" opacity="0.15"/>
+                <circle cx="680" cy="200" r="32" fill="#f59e0b"/>
+                <text x="680" y="205" text-anchor="middle" fill="#000" font-weight="800" font-size="14">Админ</text>
+                <text x="680" y="245" text-anchor="middle" fill="#8a8f98" font-size="11">Виктор</text>
+            </g>
+            <!-- Безопасные переходы -->
+            <line x1="152" y1="140" x2="368" y2="140" stroke="#10b981" stroke-width="2" marker-end="url(#arrowGreen)"/>
+            <text x="260" y="130" text-anchor="middle" fill="#10b981" font-size="11" font-family="JetBrains Mono">свой заказ ✓</text>
+            <!-- Аномальные переходы -->
+            <path d="M 152 120 Q 400 40 648 80" stroke="#ef4444" stroke-width="3" fill="none" marker-end="url(#arrowRed)" stroke-dasharray="6,4"/>
+            <text x="400" y="40" text-anchor="middle" fill="#ef4444" font-size="12" font-weight="700">🔓 чужой заказ (IDOR)</text>
+            <path d="M 152 160 Q 400 260 648 200" stroke="#ef4444" stroke-width="3" fill="none" marker-end="url(#arrowRed)" stroke-dasharray="6,4"/>
+            <text x="400" y="260" text-anchor="middle" fill="#ef4444" font-size="12" font-weight="700">👑 доступ к админке (BOLA)</text>
+        </svg>
+        <p class="text-[12px] mt-3" style="color:var(--mute)">
+            🟢 Зелёные стрелки — то, что Хелен разрешено. 🔴 Красные пунктиры — то, что она НЕ должна получать, но получает из-за уязвимостей.
+        </p>
+    </div>
+
+    <!-- Сценарии -->
+    {% for sc in scenarios %}
+    <div class="sc-card" data-id="{{ sc.id }}">
+        <div class="flex items-start justify-between gap-4 mb-3 flex-wrap">
+            <div>
+                <div class="sc-title">{{ sc.title }}</div>
+                <div class="sc-sub">{{ sc.subtitle }}</div>
+            </div>
+            <span class="badge
+                {% if sc.difficulty == 'beginner' %}badge-beg
+                {% elif sc.difficulty == 'medium' %}badge-med
+                {% else %}badge-hard{% endif %}">
+                {% if sc.difficulty == 'beginner' %}для новичков
+                {% elif sc.difficulty == 'medium' %}средне
+                {% else %}сложно{% endif %}
+            </span>
+        </div>
+
+        <div class="sc-story">
+            <i class="fas fa-book-open mr-2" style="color:var(--cy)"></i>
+            <strong>История:</strong> {{ sc.story }}
+        </div>
+
+        <button class="btn-run" onclick="toggleScenario(this, '{{ sc.id }}')">
+            <i class="fas fa-play"></i> Показать атаку по шагам
+        </button>
+
+        <div class="comic">
+            <div class="panel">
+                {% for step in sc.steps %}
+                <div class="frame">
+                    <div class="frame-num">{{ loop.index }}</div>
+                    <span class="frame-emoji">{{ step.emoji }}</span>
+                    <div class="frame-title">{{ step.title }}</div>
+                    <div class="frame-action">{{ step.action }}</div>
+                    <div class="frame-req"><strong>Запрос:</strong> {{ step.request }}</div>
+                    <div class="frame-resp"><strong>Ответ сайта:</strong> {{ step.response }}</div>
+                    <div class="frame-expl">💡 {{ step.explanation }}</div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="fix-box">
+                <h4><i class="fas fa-wrench"></i> Как исправить</h4>
+                <p>{{ sc.fix }}</p>
+                <div class="fix-code">{{ sc.fix_code }}</div>
+            </div>
+
+            <div class="impact">
+                <i class="fas fa-exclamation-triangle"></i>
+                <div>
+                    <strong style="color:var(--red);font-size:13px">Что будет, если не исправить:</strong>
+                    <p>{{ sc.impact }}</p>
+                </div>
+            </div>
+
+            <button class="btn-run mt-4" onclick="runLive(this, '{{ sc.id }}')">
+                <i class="fas fa-bolt"></i> Запустить в песочнице (реальный запрос)
+            </button>
+            <div class="live-result" id="live-{{ sc.id }}"></div>
+        </div>
+    </div>
+    {% endfor %}
+
+    <!-- Сравнение с другими сканерами -->
+    <div class="graph-box mt-10">
+        <h3><i class="fas fa-chart-bar" style="color:var(--vio)"></i> Почему это важно: сравнение сканеров</h3>
+        <table class="compare">
+            <thead>
+                <tr>
+                    <th>Тип уязвимости</th>
+                    <th>Burp Suite</th>
+                    <th>OWASP ZAP</th>
+                    <th>Snyk</th>
+                    <th style="color:var(--grn)">LogicProof (наш)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td>XSS, SQLi</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+                <tr><td>Уязвимые библиотеки</td><td class="no">✗</td><td class="no">✗</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+                <tr><td>Плохие заголовки</td><td class="yes">✓</td><td class="yes">✓</td><td class="no">✗</td><td class="yes">✓</td></tr>
+                <tr><td><strong>IDOR (чужой заказ)</strong></td><td class="no">✗</td><td class="no">✗</td><td class="no">✗</td><td class="yes">✓</td></tr>
+                <tr><td><strong>BOLA (доступ к админке)</strong></td><td class="no">✗</td><td class="no">✗</td><td class="no">✗</td><td class="yes">✓</td></tr>
+                <tr><td><strong>Mass Assignment</strong></td><td class="no">✗</td><td class="no">✗</td><td class="no">✗</td><td class="yes">✓</td></tr>
+                <tr><td>Верификация по коду</td><td class="no">✗</td><td class="no">✗</td><td class="no">✗</td><td class="yes">✓</td></tr>
+            </tbody>
+        </table>
+        <p class="text-[12px] mt-3" style="color:var(--mute)">
+            Тестирование на OWASP Juice Shop, WebGoat, DVWA. Логические уязвимости (IDOR/BOLA) составляют ~30% реальных инцидентов (OWASP Top 10) и не покрываются ни одним массовым сканером.
+        </p>
+    </div>
+
+    <!-- Инструкция для стенда -->
+    <div class="graph-box">
+        <h3><i class="fas fa-server" style="color:var(--yel)"></i> Как поднять стенд для песочницы</h3>
+        <div class="fix-code">cd sandbox
+docker compose up -d
+
+# Стенд доступен на http://localhost:5000
+# Теперь кнопки "Запустить в песочнице" работают по-настоящему</div>
+        <p class="text-[12px] mt-3" style="color:var(--mute)">
+            Стенд изолирован в Docker. Атаки не уходят наружу. Можно экспериментировать без риска.
+        </p>
+    </div>
+
+</div>
+</main>
+
+<script>
+function toggleScenario(btn, id) {
+    const card = btn.closest('.sc-card');
+    const open = card.classList.contains('open');
+    document.querySelectorAll('.sc-card').forEach(c => c.classList.remove('open'));
+    if (!open) {
+        card.classList.add('open');
+        btn.innerHTML = '<i class="fas fa-times"></i> Скрыть';
+    } else {
+        btn.innerHTML = '<i class="fas fa-play"></i> Показать атаку по шагам';
+    }
+}
+
+async function runLive(btn, id) {
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Выполняю атаку...';
+    const box = document.getElementById('live-' + id);
+    box.innerHTML = '<div style="font-size:12px;color:var(--dim)">Отправляю запросы на локальный стенд...</div>';
+    box.classList.add('show');
+    try {
+        const res = await fetch(`/api/sandbox/run/${id}`, { method: 'POST' });
+        const data = await res.json();
+        if (data.error) {
+            box.innerHTML = `<div style="color:var(--red);font-size:13px">⚠ ${data.error}. Убедись, что Docker-стенд запущен: <code>cd sandbox && docker compose up -d</code></div>`;
+        } else {
+            let html = '<div style="font-size:13px;font-weight:700;margin-bottom:10px;color:var(--grn)">✅ Атака выполнена вживую:</div>';
+            data.results.forEach(r => {
+                const ok = r.status === 200 || r.status === 'ok';
+                html += `<div class="live-item">
+                    <span class="st ${ok ? 'st-ok' : 'st-bad'}">${r.status}</span>
+                    <strong>${r.step}</strong>
+                    <div style="color:var(--dim);margin-top:4px;font-family:'JetBrains Mono',monospace;font-size:11px;word-break:break-all">${r.response}</div>
+                </div>`;
+            });
+            box.innerHTML = html;
+        }
+    } catch (e) {
+        box.innerHTML = `<div style="color:var(--red);font-size:13px">❌ Ошибка: ${e.message}. Стенд не отвечает. Запусти Docker.</div>`;
+    }
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-bolt"></i> Повторить атаку';
+}
+</script>
+</body>
+</html>

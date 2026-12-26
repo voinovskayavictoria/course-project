@@ -8,7 +8,8 @@ from webapp.scans.storage import normalize_vulnerability
 from webapp.state import scanner
 
 
-def scan_source_project(root: Path, max_depth: int | None = None, enabled_rules: set[str] | None = None) -> list[dict]:
+def scan_source_project(root: Path, max_depth: int | None = None, enabled_rules: set[str] | None = None,
+                         use_ai: bool = True) -> list[dict]:
     vulnerabilities = []
 
     # 1. Статический анализ исходников + конфигов
@@ -23,7 +24,8 @@ def scan_source_project(root: Path, max_depth: int | None = None, enabled_rules:
         vulnerabilities.append(normalize_vulnerability(vuln, "DEP", idx))
 
     # 3. НОВЫЙ МОДУЛЬ: анализ бизнес-логики
-    logic_findings = analyze_logic(str(root), max_depth=max_depth, enabled_rules=enabled_rules)
+    logic_findings = analyze_logic(str(root), max_depth=max_depth, enabled_rules=enabled_rules,
+                                   use_llm=use_ai)
     for idx, vuln in enumerate(logic_findings, start=1):
         vulnerabilities.append(normalize_vulnerability(vuln, "LOGIC", idx))
 

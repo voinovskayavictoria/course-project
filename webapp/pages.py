@@ -1,15 +1,41 @@
-# Маршруты веб-страниц: главная панель с дашбордом, история сканирований с фильтрацией, просмотр отчётов и экспорт в JSON.
 import json
 from fastapi import APIRouter, Request, HTTPException
 from fastapi.responses import HTMLResponse, Response, RedirectResponse
-from sqlalchemy import func
+from sqlalchemy import func, desc, asc
 
+from logic.assessment import build_assessment
 from models import Scan, Vulnerability, SessionLocal
 from webapp.scans.storage import get_scan_bundle
 from webapp.session import session_id_from_request
 from webapp.ui import templates, format_dt_plus3, iso_dt_plus3
 
 router = APIRouter()
+
+TERM_REPLACEMENTS = (
+    ("эндпоинтов", "точек входа"),
+    ("эндпоинтами", "точками входа"),
+    ("эндпоинтам", "точкам входа"),
+    ("эндпоинта", "точки входа"),
+    ("эндпоинт", "точка входа"),
+    ("Эндпоинтов", "Точек входа"),
+    ("Эндпоинтами", "Точками входа"),
+    ("Эндпоинтам", "Точкам входа"),
+    ("Эндпоинта", "Точки входа"),
+    ("Эндпоинт", "Точка входа"),
+)
+
+
+def _humanize_terms(value):
+    """Показывает технические термины понятнее, как в тексте записки."""
+    if isinstance(value, str):
+        for old, new in TERM_REPLACEMENTS:
+            value = value.replace(old, new)
+        return value
+    if isinstance(value, list):
+        return [_humanize_terms(item) for item in value]
+    if isinstance(value, dict):
+        return {key: _humanize_terms(item) for key, item in value.items()}
+    return value
 
 
 @router.get("/", response_class=HTMLResponse)
@@ -23,6 +49,7 @@ async def main_page(request: Request):
                 func.coalesce(func.sum(Scan.critical_count), 0),
                 func.coalesce(func.sum(Scan.high_count), 0),
             ).filter(Scan.user_id == current_user.id).one()
+            
             recent_scans = db.query(Scan).filter(Scan.user_id == current_user.id).order_by(Scan.created_at.desc()).limit(10).all()
             recent_scans_view = [
                 {
@@ -38,6 +65,7 @@ async def main_page(request: Request):
             total_scans = 0
             total_critical = 0
             total_high = 0
+            
         return templates.TemplateResponse("index.html", {
             "request": request,
             "recent_scans": recent_scans,
@@ -66,8 +94,8 @@ async def history_page(request: Request):
         page = max(1, int(request.query_params.get("page", "1")))
         per_page = 50
         
-        query = db.query(Scan)
-        query = query.filter(Scan.user_id == current_user.id)
+        query = db.query(Scan).filter(Scan.user_id == current_user.id)
+        
         if search_query:
             query = query.filter(Scan.target.ilike(f"%{search_query}%"))
 
@@ -84,10 +112,8 @@ async def history_page(request: Request):
         elif sort_by == "critical_low":
             query = query.order_by(Scan.critical_count.asc())
         elif sort_by == "total_high":
-            from sqlalchemy import desc
             query = query.order_by(desc(Scan.critical_count + Scan.high_count + Scan.medium_count + Scan.low_count))
         elif sort_by == "total_low":
-            from sqlalchemy import asc
             query = query.order_by(asc(Scan.critical_count + Scan.high_count + Scan.medium_count + Scan.low_count))
         else:
             query = query.order_by(Scan.created_at.desc())
@@ -155,7 +181,6 @@ async def delete_selected_history(request: Request):
     if not selected_ids:
         return RedirectResponse(url="/history", status_code=303)
 
-    # Basic validation: ensure values look like ids (avoid treating a single string as iterable)
     valid_ids = [s for s in selected_ids if isinstance(s, str) and len(s) > 6]
     if not valid_ids:
         return RedirectResponse(url="/history", status_code=303)
@@ -192,6 +217,13 @@ async def scan_report(request: Request, scan_id: str):
             raise HTTPException(404, "Скан не найден")
 
         scan = payload["scan"]
+        sandbox_data = scan.get("sandbox_report") or {}
+        assessment = build_assessment(
+            payload["vulnerabilities"],
+            target=str(scan.get("target") or ""),
+            code_files=sandbox_data.get("code_files"),
+        )
+        sandbox = scan.get("sandbox_report")
         scan_view = {
             **scan,
             "created_at_text": format_dt_plus3(scan.get("created_at"), "%d.%m.%Y %H:%M"),
@@ -202,10 +234,35 @@ async def scan_report(request: Request, scan_id: str):
             "request": request,
             "scan": payload["scan"],
             "scan_view": scan_view,
-            "vulnerabilities": payload["vulnerabilities"],
+            "vulnerabilities": _humanize_terms(payload["vulnerabilities"]),
+            "assessment": assessment,
+            "sandbox": sandbox,
+            "analysis": scan.get("analysis"),
         })
     finally:
         db.close()
+
+
+@router.post("/scan/{scan_id}/delete")
+async def delete_scan(request: Request, scan_id: str):
+    """Удалить одно сканирование из отчёта."""
+    current_user = getattr(request.state, "current_user", None)
+    db = SessionLocal()
+    try:
+        scan = db.query(Scan).filter(Scan.id == scan_id).first()
+        if not scan:
+            raise HTTPException(404, "Скан не найден")
+        if current_user:
+            if scan.user_id != current_user.id:
+                raise HTTPException(403, "Доступ запрещен")
+        elif scan.user_id:
+            raise HTTPException(403, "Доступ запрещен")
+        db.query(Vulnerability).filter(Vulnerability.scan_id == scan_id).delete(synchronize_session=False)
+        db.delete(scan)
+        db.commit()
+    finally:
+        db.close()
+    return RedirectResponse(url="/history" if current_user else "/", status_code=303)
 
 
 @router.get("/scan/{scan_id}/download")

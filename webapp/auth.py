@@ -43,6 +43,8 @@ def current_user_id(request: Request) -> str | None:
 
 @router.get("/auth", response_class=HTMLResponse)
 async def auth_page(request: Request, mode: str = "login"):
+    if mode not in {"login", "register", "forgot"}:
+        mode = "login"
     return templates.TemplateResponse("auth.html", {
         "request": request,
         "mode": mode,

@@ -1,0 +1,146 @@
+[
+  {
+    "name": "vuln_shop (Flask, роли + сессии)",
+    "path": "D:\\coursework\\my-coursework\\sandbox\\vuln_shop",
+    "endpoints": 7,
+    "routes": 7,
+    "static_findings": 4,
+    "semantics_llm": 7,
+    "sandbox_status": "ok",
+    "confirmed": 3,
+    "refuted": 2,
+    "not_tested": 0,
+    "chains_total": 3,
+    "chains_passed": 3,
+    "chains_blocked": 0,
+    "chains_na": 0,
+    "static_time_sec": 0.0,
+    "total_time_sec": 2.3,
+    "findings": [
+      {
+        "name": "Broken Access Control — PUT /api/profile",
+        "severity": "critical",
+        "verdict": "confirmed",
+        "has_patch": true,
+        "file": "D:/coursework/my-coursework/sandbox/vuln_shop/app.py"
+      },
+      {
+        "name": "BOLA (Broken Object Level Authorization) — GET /admin/users",
+        "severity": "critical",
+        "verdict": "refuted",
+        "has_patch": true,
+        "file": "D:/coursework/my-coursework/sandbox/vuln_shop/app.py"
+      },
+      {
+        "name": "IDOR (Insecure Direct Object Reference) — DELETE /api/order/<int:order_id>",
+        "severity": "critical",
+        "verdict": "confirmed",
+        "has_patch": true,
+        "file": "D:/coursework/my-coursework/sandbox/vuln_shop/app.py"
+      },
+      {
+        "name": "IDOR (Insecure Direct Object Reference) — GET /api/order/<int:order_id>",
+        "severity": "high",
+        "verdict": "confirmed",
+        "has_patch": true,
+        "file": "D:/coursework/my-coursework/sandbox/vuln_shop/app.py"
+      }
+    ],
+    "chains": [
+      {
+        "title": "Повышение привилегий через mass assignment",
+        "verdict": "passed",
+        "steps": 3
+      },
+      {
+        "title": "Доступ к чужому объекту по подмене идентификатора",
+        "verdict": "passed",
+        "steps": 2
+      },
+      {
+        "title": "Удаление чужого объекта",
+        "verdict": "passed",
+        "steps": 1
+      }
+    ]
+  },
+  {
+    "name": "flask_vuln (Flask, без авторизации)",
+    "path": "D:\\coursework\\my-coursework\\sandbox\\flask_vuln",
+    "endpoints": 6,
+    "routes": 6,
+    "static_findings": 6,
+    "semantics_llm": 6,
+    "sandbox_status": "ok",
+    "confirmed": 5,
+    "refuted": 0,
+    "not_tested": 1,
+    "chains_total": 3,
+    "chains_passed": 2,
+    "chains_blocked": 0,
+    "chains_na": 1,
+    "static_time_sec": 0.0,
+    "total_time_sec": 1.8,
+    "findings": [
+      {
+        "name": "BOLA (Broken Object Level Authorization) — GET /admin/users",
+        "severity": "critical",
+        "verdict": "confirmed",
+        "has_patch": true,
+        "file": "D:/coursework/my-coursework/sandbox/flask_vuln/app.py"
+      },
+      {
+        "name": "Broken Access Control — PUT /api/profile",
+        "severity": "critical",
+        "verdict": "confirmed",
+        "has_patch": true,
+        "file": "D:/coursework/my-coursework/sandbox/flask_vuln/app.py"
+      },
+      {
+        "name": "IDOR (Insecure Direct Object Reference) — DELETE /api/order/<int:order_id>",
+        "severity": "critical",
+        "verdict": "confirmed",
+        "has_patch": true,
+        "file": "D:/coursework/my-coursework/sandbox/flask_vuln/app.py"
+      },
+      {
+        "name": "Missing Authentication — GET /api/whoami",
+        "severity": "high",
+        "verdict": "not_tested",
+        "has_patch": true,
+        "file": "D:/coursework/my-coursework/sandbox/flask_vuln/app.py"
+      },
+      {
+        "name": "Missing Authentication — GET /api/my-orders",
+        "severity": "high",
+        "verdict": "confirmed",
+        "has_patch": true,
+        "file": "D:/coursework/my-coursework/sandbox/flask_vuln/app.py"
+      },
+      {
+        "name": "IDOR (Insecure Direct Object Reference) — GET /api/order/<int:order_id>",
+        "severity": "high",
+        "verdict": "confirmed",
+        "has_patch": true,
+        "file": "D:/coursework/my-coursework/sandbox/flask_vuln/app.py"
+      }
+    ],
+    "chains": [
+      {
+        "title": "Повышение привилегий через mass assignment",
+        "verdict": "not_applicable",
+        "steps": 3
+      },
+      {
+        "title": "Доступ к чужому объекту по подмене идентификатора",
+        "verdict": "passed",
+        "steps": 2
+      },
+      {
+        "title": "Удаление чужого объекта",
+        "verdict": "passed",
+        "steps": 1
+      }
+    ]
+  }
+]

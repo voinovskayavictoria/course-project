@@ -39,6 +39,7 @@ class Scenario:
     test_params: dict[str, str] = field(default_factory=dict)
     curl_examples: list[str] = field(default_factory=list)
     attack_type: str = ""
+    handler: str = ""
 
     def to_dict(self) -> dict:
         return {
@@ -51,6 +52,7 @@ class Scenario:
             "test_params": dict(self.test_params),
             "curl_examples": list(self.curl_examples),
             "attack_type": self.attack_type,
+            "handler": self.handler,
         }
 
 
@@ -271,6 +273,7 @@ def generate_scenarios(anomalies: list[dict], base_url: str = "https://target.ex
             test_params=test_params,
             curl_examples=curl_examples,
             attack_type=attack_type,
+            handler=anomaly.get("handler", ""),
         ))
 
     return scenarios

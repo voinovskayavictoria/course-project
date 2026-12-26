@@ -1,4 +1,5 @@
 import datetime
+import json
 from sqlalchemy.orm import Session
 
 from llm_support import enrich_findings_with_llm
@@ -7,7 +8,35 @@ from vuln_sources import enrich_cve
 from webapp.state import TRANSIENT_SCANS
 
 
-def build_scan_payload(scan_id: str, target: str, session_id: str | None, vulnerabilities: list[dict], created_at=None) -> dict:
+def _load_json(raw):
+    if not raw:
+        return None
+    try:
+        return json.loads(raw)
+    except Exception:
+        return None
+
+
+def _verification_status(vuln: dict):
+    verification = vuln.get("verification")
+    return verification.get("status") if isinstance(verification, dict) else None
+
+
+def _patch_json(vuln: dict):
+    patch = vuln.get("patch")
+    if isinstance(patch, dict):
+        return json.dumps(patch, ensure_ascii=False)
+    return None
+
+
+def _verification_json(vuln: dict):
+    verification = vuln.get("verification")
+    if isinstance(verification, dict):
+        return json.dumps(verification, ensure_ascii=False)
+    return None
+
+
+def build_scan_payload(scan_id: str, target: str, session_id: str | None, vulnerabilities: list[dict], created_at=None, sandbox_report=None, analysis=None) -> dict:
     created_at = created_at or datetime.datetime.utcnow()
     severity_counts = {"critical": 0, "high": 0, "medium": 0, "low": 0}
     normalized_vulnerabilities: list[dict] = []
@@ -27,6 +56,10 @@ def build_scan_payload(scan_id: str, target: str, session_id: str | None, vulner
             "recommendation": vuln.get("recommendation"),
             "advisory_url": vuln.get("advisory_url") or vuln.get("url"),
             "code_snippet": vuln.get("code_snippet"),
+            "verified": vuln.get("verified"),
+            "evidence": vuln.get("evidence"),
+            "verification": vuln.get("verification"),
+            "patch": vuln.get("patch"),
         })
 
     return {
@@ -39,6 +72,8 @@ def build_scan_payload(scan_id: str, target: str, session_id: str | None, vulner
             "high_count": severity_counts["high"],
             "medium_count": severity_counts["medium"],
             "low_count": severity_counts["low"],
+            "sandbox_report": sandbox_report,
+            "analysis": analysis,
         },
         "vulnerabilities": normalized_vulnerabilities,
     }
@@ -66,7 +101,7 @@ def get_scan_bundle(
                 return None
 
         vulns = db.query(Vulnerability).filter(Vulnerability.scan_id == scan_id).all()
-        return build_scan_payload(
+        payload = build_scan_payload(
             scan.id,
             scan.target,
             scan.session_id,
@@ -81,11 +116,19 @@ def get_scan_bundle(
                     "recommendation": vuln.recommendation,
                     "advisory_url": vuln.advisory_url,
                     "code_snippet": vuln.code_snippet,
+                    "verified": vuln.verified,
+                    "evidence": vuln.evidence,
+                    "verification": _load_json(vuln.evidence),
+                    "patch": _load_json(vuln.patch_json),
                 }
                 for vuln in vulns
             ],
             created_at=scan.created_at,
+            sandbox_report=_load_json(scan.sandbox_report),
+            analysis=_load_json(scan.analysis_json),
         )
+        payload["scan"]["has_html"] = bool(scan.html_code)
+        return payload
 
     if current_user:
         return None
@@ -130,6 +173,9 @@ def save_vulnerabilities(db: Session, scan_id: str, vulnerabilities: list):
             recommendation=vuln.get("recommendation") or "Обновите библиотеку до актуальной версии",
             advisory_url=advisory,
             code_snippet=vuln.get("code_snippet"),
+            verified=_verification_status(vuln),
+            evidence=_verification_json(vuln),
+            patch_json=_patch_json(vuln),
         ))
 
     scan = db.query(Scan).filter(Scan.id == scan_id).first()
@@ -174,17 +220,18 @@ def apply_rule_filter(vulnerabilities: list[dict], enabled_rules: set[str] | Non
     return filtered
 
 
-def enrich_and_save(db: Session, scan_id: str, vulnerabilities: list[dict]) -> None:
+def enrich_and_save(db: Session, scan_id: str, vulnerabilities: list[dict], use_ai: bool = True) -> None:
     if not vulnerabilities:
         save_vulnerabilities(db, scan_id, [])
         return
-    enriched_vulnerabilities = enrich_findings_with_llm(vulnerabilities)
+    enriched_vulnerabilities = enrich_findings_with_llm(vulnerabilities) if use_ai else vulnerabilities
     save_vulnerabilities(db, scan_id, enriched_vulnerabilities)
 
 
-def enrich_transient_scan(scan_id: str, target: str, session_id: str | None, vulnerabilities: list[dict]) -> None:
+def enrich_transient_scan(scan_id: str, target: str, session_id: str | None, vulnerabilities: list[dict],
+                          use_ai: bool = True) -> None:
     if not vulnerabilities:
         store_transient_scan(scan_id, target, session_id, [])
         return
-    enriched_vulnerabilities = enrich_findings_with_llm(vulnerabilities)
+    enriched_vulnerabilities = enrich_findings_with_llm(vulnerabilities) if use_ai else vulnerabilities
     store_transient_scan(scan_id, target, session_id, enriched_vulnerabilities)

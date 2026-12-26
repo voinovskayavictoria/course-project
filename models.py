@@ -24,6 +24,8 @@ class Scan(Base):
     medium_count = Column(Integer, default=0)
     low_count = Column(Integer, default=0)
     html_code = Column(Text, nullable=True)
+    sandbox_report = Column(Text, nullable=True)
+    analysis_json = Column(Text, nullable=True)
 
 
 class Vulnerability(Base):
@@ -38,6 +40,9 @@ class Vulnerability(Base):
     recommendation = Column(Text)
     advisory_url = Column(String)
     code_snippet = Column(Text, nullable=True)
+    verified = Column(String, nullable=True)
+    evidence = Column(Text, nullable=True)
+    patch_json = Column(Text, nullable=True)
 
 
 class VulnerabilityCache(Base):
@@ -76,3 +81,8 @@ _ensure_column("scans", "user_id", "VARCHAR")
 _ensure_column("scans", "html_code", "TEXT")
 _ensure_column("vulnerabilities", "code_snippet", "TEXT")
 _ensure_column("vuln_cache", "source", "VARCHAR")
+_ensure_column("vulnerabilities", "verified", "VARCHAR")
+_ensure_column("vulnerabilities", "evidence", "TEXT")
+_ensure_column("vulnerabilities", "patch_json", "TEXT")
+_ensure_column("scans", "sandbox_report", "TEXT")
+_ensure_column("scans", "analysis_json", "TEXT")
